@@ -441,3 +441,59 @@ class ProbabilityLedger(Base):
     update_time: Mapped[datetime] = mapped_column(
         DateTimeMs, nullable=False, default=utcnow_naive, onupdate=utcnow_naive
     )
+
+
+class ImportedDataset(Base):
+    __tablename__ = "ev_imported_dataset"
+
+    id: Mapped[int] = mapped_column(PKBigInt, primary_key=True)
+    name: Mapped[str] = mapped_column(String(128))
+    updated: Mapped[datetime] = mapped_column(DateTimeMs, default=utcnow_naive)
+
+
+class Sample(Base):
+    __tablename__ = "ev_sample"
+
+    id: Mapped[int] = mapped_column(PKBigInt, primary_key=True)
+    dataset_id: Mapped[int] = mapped_column(FKBigInt, index=True)
+    data: Mapped[dict] = mapped_column(JSON)
+    updated: Mapped[datetime] = mapped_column(DateTimeMs, default=utcnow_naive, onupdate=utcnow_naive)
+
+
+class MetricVersion(Base):
+    __tablename__ = "ev_metric_version"
+    __table_args__ = (UniqueConstraint("code", "version", name="uk_metric_version"),)
+
+    id: Mapped[int] = mapped_column(PKBigInt, primary_key=True)
+    code: Mapped[str] = mapped_column(String(40))
+    version: Mapped[int] = mapped_column(Integer)
+    definition: Mapped[dict] = mapped_column(JSON)
+    created: Mapped[datetime] = mapped_column(DateTimeMs, default=utcnow_naive)
+
+
+class Evaluation(Base):
+    __tablename__ = "ev_evaluation"
+
+    id: Mapped[int] = mapped_column(PKBigInt, primary_key=True)
+    name: Mapped[str] = mapped_column(String(128))
+    dataset_id: Mapped[int] = mapped_column(FKBigInt, index=True)
+    dataset_name: Mapped[str] = mapped_column(String(128))
+    metrics: Mapped[list] = mapped_column(JSON)
+    model: Mapped[dict | None] = mapped_column(JSON)
+    threshold: Mapped[int] = mapped_column(Integer)
+    status: Mapped[str] = mapped_column(String(20), default="running")
+    total: Mapped[int] = mapped_column(Integer)
+    done: Mapped[int] = mapped_column(Integer, default=0)
+    attempt: Mapped[int] = mapped_column(Integer, default=1)
+    created: Mapped[datetime] = mapped_column(DateTimeMs, default=utcnow_naive)
+
+
+class EvaluationItem(Base):
+    __tablename__ = "ev_evaluation_item"
+
+    id: Mapped[int] = mapped_column(PKBigInt, primary_key=True)
+    evaluation_id: Mapped[int] = mapped_column(FKBigInt, index=True)
+    sample_id: Mapped[int] = mapped_column(FKBigInt)
+    sample: Mapped[dict] = mapped_column(JSON)
+    result: Mapped[dict | None] = mapped_column(JSON)
+    updated: Mapped[datetime] = mapped_column(DateTimeMs, default=utcnow_naive, onupdate=utcnow_naive)

@@ -1,5 +1,24 @@
 # API 规格文档：AI 评测中心 (AI Evaluation Center)
 
+## 导入评测接口
+
+路径前缀为 `/api/v1`，使用控制台登录令牌。普通响应沿用统一包络，下载返回 Excel 文件。系统设置复用 `/providers`，新增的 `OPENAI_COMPATIBLE` 表示通用大模型。
+
+| 方法与路径 | 行为 |
+| --- | --- |
+| `GET /imports`、`GET /imports/{id}` | 数据集列表、样本明细 |
+| `GET /imports/template`、`GET /imports/{id}/export` | 下载模板、导出数据集 |
+| `POST /imports` | 表单文件 `file`，可传 `mapping` JSON 字符串将标准字段映射到列名。默认预览。传 `save=true`、`confirmed=true` 及 `name` 新建，或用 `dataset_id` 追加。显式传 `skip_invalid=true` 才跳过错误行 |
+| `PUT /imports/{id}/{sample_id}?confirmed=true`、`DELETE /imports/{id}/{sample_id}` | 编辑或删除样本 |
+| `GET /metrics`、`POST /metrics` | 读取当前版本、新建指标。修改时用查询参数 `code` 和 `version` 校验原版本 |
+| `GET /metrics/{code}/versions`、`POST /metrics/trial` | 查询自定义指标历史、试评单条样本 |
+| `GET /evaluations`、`POST /evaluations` | 列出任务或使用 `dataset_id`、`name`、`weights` 发起任务。模型指标需要 `provider`，可指定 `threshold`、`limit` |
+| `GET /evaluations/{id}`、`GET /evaluations/{id}/progress` | 报告、执行进度 |
+| `POST /evaluations/{id}/stop`、`POST /evaluations/{id}/retry` | 停止任务、重试失败样本 |
+| `GET /evaluations/{id}/export`、`GET /evaluations/{id}/compare/{other_id}` | 下载报告、以第一个任务为基线对比 |
+
+## 共用约定和原有接口
+
 - **默认服务监听**：`http://127.0.0.1:18200`
 - **统一响应包络**：
 ```json

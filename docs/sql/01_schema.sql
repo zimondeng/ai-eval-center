@@ -356,3 +356,57 @@ CREATE TABLE IF NOT EXISTS `ev_probability_ledger` (
   UNIQUE KEY `uk_ev_ledger_case_dim` (`run_case_id`, `dimension_id`),
   KEY `idx_ev_ledger_run_dim` (`run_id`, `dimension_code`, `passed`)
 ) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci ROW_FORMAT = Dynamic COMMENT = '评测中心-原始概率账本明细表';
+
+CREATE TABLE IF NOT EXISTS `ev_imported_dataset` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `name` VARCHAR(128) NOT NULL,
+  `updated` DATETIME(3) NOT NULL,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `ev_sample` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `dataset_id` BIGINT UNSIGNED NOT NULL,
+  `data` JSON NOT NULL,
+  `updated` DATETIME(3) NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `ix_ev_sample_dataset_id` (`dataset_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `ev_metric_version` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `code` VARCHAR(40) NOT NULL,
+  `version` INTEGER NOT NULL,
+  `definition` JSON NOT NULL,
+  `created` DATETIME(3) NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_metric_version` (`code`, `version`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `ev_evaluation` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `name` VARCHAR(128) NOT NULL,
+  `dataset_id` BIGINT UNSIGNED NOT NULL,
+  `dataset_name` VARCHAR(128) NOT NULL,
+  `metrics` JSON NOT NULL,
+  `model` JSON,
+  `threshold` INTEGER NOT NULL,
+  `status` VARCHAR(20) NOT NULL,
+  `total` INTEGER NOT NULL,
+  `done` INTEGER NOT NULL,
+  `attempt` INTEGER NOT NULL,
+  `created` DATETIME(3) NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `ix_ev_evaluation_dataset_id` (`dataset_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `ev_evaluation_item` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `evaluation_id` BIGINT UNSIGNED NOT NULL,
+  `sample_id` BIGINT UNSIGNED NOT NULL,
+  `sample` JSON NOT NULL,
+  `result` JSON,
+  `updated` DATETIME(3) NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `ix_ev_evaluation_item_evaluation_id` (`evaluation_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

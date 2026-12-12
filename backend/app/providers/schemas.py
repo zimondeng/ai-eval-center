@@ -4,7 +4,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-ProviderKind = Literal["OLLAMA_LOCAL", "DECISION_RELAY", "TYPESAFE_OFFICIAL"]
+ProviderKind = Literal["OLLAMA_LOCAL", "DECISION_RELAY", "TYPESAFE_OFFICIAL", "OPENAI_COMPATIBLE"]
 ProviderAuthType = Literal["NONE", "BEARER", "ENV_REF"]
 ProviderNetworkMode = Literal["DIRECT", "PROXY_FALLBACK", "CUSTOM_PROXY"]
 ProviderStatus = Literal["ACTIVE", "DISABLED"]

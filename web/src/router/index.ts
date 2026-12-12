@@ -12,43 +12,35 @@ export const routes: RouteRecordRaw[] = [
   {
     path: '/',
     component: AppShell,
-    redirect: '/runs',
+    redirect: '/datasets',
     children: [
-      {
-        path: 'providers',
-        name: 'providers',
-        component: () => import('@/views/providers/ProvidersView.vue'),
-        meta: { title: '渠道与适配器', domain: '渠道与适配器' },
-      },
-      {
-        path: 'dimensions',
-        name: 'dimensions',
-        component: () => import('@/views/dimensions/DimensionsView.vue'),
-        meta: { title: '评价维度与套件', domain: '评价维度与套件' },
-      },
       {
         path: 'datasets',
         name: 'datasets',
         component: () => import('@/views/datasets/DatasetsView.vue'),
-        meta: { title: '测试集与校准', domain: '测试集与校准' },
+      },
+      { path: 'datasets/:id', component: () => import('@/views/datasets/SamplesView.vue') },
+      {
+        path: 'evaluations',
+        alias: '/runs',
+        component: () => import('@/views/evaluations/EvaluationsView.vue'),
+      },
+      { path: 'reports/:id', component: () => import('@/views/reports/ReportsView.vue') },
+      {
+        path: 'metrics',
+        alias: '/dimensions',
+        component: () => import('@/views/metrics/MetricsView.vue'),
       },
       {
-        path: 'runs',
-        name: 'runs',
-        component: () => import('@/views/runs/RunsView.vue'),
-        meta: { title: '实验批次', domain: '实验批次' },
-      },
-      {
-        path: 'reports/:runNo?',
-        name: 'reports',
-        component: () => import('@/views/reports/ReportsView.vue'),
-        meta: { title: '回归与阈值报告', domain: '回归与阈值报告' },
+        path: 'settings',
+        alias: '/providers',
+        component: () => import('@/views/settings/SettingsView.vue'),
       },
     ],
   },
   {
     path: '/:pathMatch(.*)*',
-    redirect: '/runs',
+    redirect: '/datasets',
   },
 ]
 
@@ -61,7 +53,7 @@ router.beforeEach(async (to) => {
   const authStore = useAuthStore()
   if (to.meta.public) {
     if (authStore.isAuthenticated) {
-      return { path: '/runs' }
+      return { path: '/datasets' }
     }
     return true
   }

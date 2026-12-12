@@ -1,16 +1,27 @@
-# AI 评测中心 (AI Evaluation Center)
+# AI 评测中心
 
-基于统一 **System One 决策协议**（原生兼容官方 TypeSafe `Jev`、第三方决策中转站如 EMRank `/v1/decisions`、以及本地 Ollama `tev1:0.8b` / `tev1:4b`）构建的通用端到端（E2E）与组件级（Component）评测平台。支持同上下文多维度单请求合批、可插拔被测适配器（SUT Adapter）、`DEV / HOLDOUT` 防过拟合语料治理、跨批次语义回归对比及基于**原始概率账本**的零成本实时阈值校准。
+导入已有问答，选择指标，查看每条回答的评分并导出 Excel。支持 System One、兼容 OpenAI 的通用大模型和本地规则。登录后从「数据集」开始，无需连接被测应用或业务数据库。
 
-## 文档索引
+## 本地启动
 
-- [GLOSSARY.md](./GLOSSARY.md)：领域统一词汇表
-- [docs/01-requirements-and-spec.md](./docs/01-requirements-and-spec.md)：产品需求、模块能力地图（Capability Map）与工程研发规格
-- [docs/02-architecture-and-design.md](./docs/02-architecture-and-design.md)：系统架构与核心内核详细设计（System One 三端协议、多题合批、静态 Linter、SUT 适配器与概率账本重算）
-- [docs/03-database-design.md](./docs/03-database-design.md)：`kd_eval` 业务无关通用数据库 ER 模型与表结构说明
-- [docs/04-api-specification.md](./docs/04-api-specification.md)：RESTful API 完整接口规格文档（含外部配套被测组件回放 Harness 协议契约）
-- [docs/05-user-manual-and-guide.md](./docs/05-user-manual-and-guide.md)：产品功能介绍与全流程操作手册
-- [docs/sql/01_schema.sql](./docs/sql/01_schema.sql)：MySQL 8.0 建库与 11 张核心表完整 DDL
-- [docs/sql/02_seed_defaults.sql](./docs/sql/02_seed_defaults.sql)：预置三类判别模型渠道、政务 E2E/Component 被测适配器与默认评价维度/套件初始化脚本
-- [docs/sql/03_demo_snapshot.sql](./docs/sql/03_demo_snapshot.sql)：脱敏全量演示数据 SQL 快照（覆盖 11 张核心表、演示语料、历史 Run 与原始概率账本）
-- [docs/adr/](./docs/adr/)：关键架构决策记录（ADR）
+在项目根目录使用 Python 3.11+ 和 Node.js 20+。下例在 PowerShell 中用本地 SQLite 创建独立的体验环境。已有部署继续使用现有的 `DATABASE_URL`。
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r backend/requirements.txt
+npm ci --prefix web
+npm run build --prefix web
+$env:DATABASE_URL = 'sqlite:///./eval-local.db'
+$env:DEFAULT_ADMIN_PASSWORD = Read-Host '首次初始化的管理员密码' -MaskInput
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 18200
+```
+
+访问 `http://127.0.0.1:18200`，用 `admin` 和初始化密码登录。首次体验可以按[操作手册](docs/05-user-manual-and-guide.md)创建一条本地规则，无需模型密钥。
+
+## 升级与验证
+
+默认启动时自动创建缺失表。关闭自动初始化的 MySQL 部署需执行 [建表脚本](docs/sql/01_schema.sql) 中从 `ev_imported_dataset` 开始的五条建表语句。原有实验记录仍在原表中，可通过原接口查询。新工作区只展示文件导入的数据集及其评测任务。
+
+后端在 `backend` 目录执行 `python -m pytest -q`。前端执行 `npm run test:unit --prefix web` 和 `npm run build --prefix web`。
+
+[领域词汇](GLOSSARY.md) · [产品需求](docs/01-requirements-and-spec.md) · [架构](docs/02-architecture-and-design.md) · [数据库](docs/03-database-design.md) · [API](docs/04-api-specification.md) · [架构决策](docs/adr/)

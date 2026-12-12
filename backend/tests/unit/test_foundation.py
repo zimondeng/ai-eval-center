@@ -333,7 +333,14 @@ def test_orm_models_match_01_schema_sql_and_dual_dialect_compatibility() -> None
     )
     from app.db.session import build_engine
 
+    from app.db.models import ImportedDataset, Sample, MetricVersion, Evaluation, EvaluationItem
+
     model_map = {
+        "ev_evaluation_item": EvaluationItem,
+        "ev_evaluation": Evaluation,
+        "ev_metric_version": MetricVersion,
+        "ev_sample": Sample,
+        "ev_imported_dataset": ImportedDataset,
         "ev_admin_user": AdminUser,
         "ev_api_key": ApiKey,
         "ev_decision_provider": DecisionProvider,
@@ -358,7 +365,7 @@ def test_orm_models_match_01_schema_sql_and_dual_dialect_compatibility() -> None
         sql_text,
         flags=re.DOTALL,
     )
-    assert len(table_blocks) == 11
+    assert {name for name, _ in table_blocks} == set(model_map)
 
     forbidden_business_cols = {
         "selected_region",
@@ -454,6 +461,9 @@ def test_register_api_routers_skips_missing_modules_and_missing_parent_packages(
         "app.api.datasets",
         "app.api.cases",
         "app.api.runs",
+        "app.api.imports",
+        "app.api.metrics",
+        "app.api.evaluations",
     )
 
     dummy_app = FastAPI()

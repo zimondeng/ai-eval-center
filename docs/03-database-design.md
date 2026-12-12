@@ -1,5 +1,19 @@
 # 数据库模型设计文档：AI 评测中心 (`kd_eval`)
 
+## 导入评测数据模型
+
+在原有 11 张表基础上新增以下 5 张表，复用原账号和模型渠道。新安装和升级均使用 [01_schema.sql](sql/01_schema.sql) 或应用自动初始化。无需改写原实验数据。
+
+| 表 | 职责 |
+| --- | --- |
+| `ev_imported_dataset` | 文件导入的数据集及更新时间 |
+| `ev_sample` | 可编辑的问答、参考信息、标签和自定义字段 |
+| `ev_metric_version` | 自定义指标版本，同一编码和版本唯一 |
+| `ev_evaluation` | 数据集名称、评分配置快照、进度、执行轮次和状态 |
+| `ev_evaluation_item` | 本次任务的样本快照、评分结果、原始判别概率或错误 |
+
+下文仅描述原有 11 张表。
+
 ## 1. 核心建模准则
 
 1. **100% 业务无关性（Domain-Agnostic）**：`kd_eval` 共 11 张表，**不包含任何政务路由或单一业务系统的耦合字段**（无 `selected_region`、`java_request_id`、`normal_chat_app_code` 等硬编码列）。所有被测对象特有的请求参数、冻结上下文与返回轨迹均通过 `ev_sut_adapter` 的映射配置收敛于 `sut_input_json`、`sut_context_json`、`actual_structured_json` 与 `sut_trace_json`。

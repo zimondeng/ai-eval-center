@@ -34,7 +34,7 @@ async function handleSubmit(): Promise<void> {
   submitting.value = true
   try {
     await authStore.login(form.username, form.password)
-    const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : '/runs'
+    const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : '/datasets'
     await router.replace(redirect)
   } catch (err) {
     serverError.value = formatReadableError(err)
@@ -52,9 +52,7 @@ async function handleSubmit(): Promise<void> {
           <span class="ev-login-mark ev-mono">EV</span>
           <h1 id="login-heading" class="ev-page-title">AI 评测中心登录</h1>
         </div>
-        <p class="ev-page-subtitle">
-          确定性概率评测、组件回放快照与防过拟合门禁工作台
-        </p>
+        <p class="ev-page-subtitle">导入问答数据，评测回答质量，追踪改进效果。</p>
       </div>
 
       <el-alert
@@ -74,11 +72,7 @@ async function handleSubmit(): Promise<void> {
         @submit.prevent="handleSubmit"
       >
         <el-form-item label="管理员账号" prop="username">
-          <el-input
-            v-model="form.username"
-            placeholder="请输入账号（如 admin）"
-            autocomplete="username"
-          >
+          <el-input v-model="form.username" placeholder="请输入账号（如 admin）" autocomplete="username">
             <template #prefix>
               <el-icon><User /></el-icon>
             </template>
@@ -99,21 +93,10 @@ async function handleSubmit(): Promise<void> {
           </el-input>
         </el-form-item>
 
-        <el-button
-          type="primary"
-          native-type="submit"
-          :loading="submitting"
-          class="ev-login-submit"
-        >
-          登录评测控制台
+        <el-button type="primary" native-type="submit" :loading="submitting" class="ev-login-submit">
+          登录
         </el-button>
       </el-form>
-
-      <footer class="ev-login-footer ev-panel">
-        <span>本地自动化流水线请使用渠道与适配器中心签发的</span>
-        <code class="ev-mono">evk_live_*</code>
-        <span>密钥访问接口。</span>
-      </footer>
     </section>
   </div>
 </template>
@@ -162,11 +145,5 @@ async function handleSubmit(): Promise<void> {
 .ev-login-submit {
   width: 100%;
   margin-top: 6px;
-}
-
-.ev-login-footer {
-  font-size: var(--ev-fs-label);
-  color: var(--ev-text-secondary);
-  line-height: 1.5;
 }
 </style>

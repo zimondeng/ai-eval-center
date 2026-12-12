@@ -83,6 +83,7 @@ export async function apiRequest<T>(
     method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
     query?: Record<string, string | number | boolean | null | undefined>
     body?: unknown
+    download?: boolean
     skipAuth?: boolean
   } = {},
 ): Promise<T> {
@@ -91,7 +92,7 @@ export async function apiRequest<T>(
     Accept: 'application/json',
   }
 
-  if (body !== undefined) {
+  if (body !== undefined && !(body instanceof FormData)) {
     headers['Content-Type'] = 'application/json'
   }
 
@@ -108,7 +109,7 @@ export async function apiRequest<T>(
     response = await fetch(url, {
       method,
       headers,
-      body: body !== undefined ? JSON.stringify(body) : undefined,
+      body: body instanceof FormData ? body : body !== undefined ? JSON.stringify(body) : undefined,
     })
   } catch {
     throw new ApiRequestError({
@@ -118,6 +119,7 @@ export async function apiRequest<T>(
     })
   }
 
+  if (options.download && response.ok) return (await response.blob()) as T
   const headerReqId = response.headers.get('X-Request-ID')
   let parsed: Partial<ApiEnvelope<T>> | null = null
   try {
@@ -139,8 +141,10 @@ export async function apiRequest<T>(
     const safeMessage =
       (parsed && typeof parsed.message === 'string' && parsed.message.trim()) ||
       `请求失败 (HTTP ${response.status})`
+    const validation = parsed?.data as { errors?: { msg?: string }[] } | undefined
+    const detail = validation?.errors?.[0]?.msg?.replace(/^Value error, /, '')
     throw new ApiRequestError({
-      message: safeMessage,
+      message: response.status === 422 && detail ? `${safeMessage}，${detail}` : safeMessage,
       code: parsed?.code ?? response.status,
       status: response.status,
       requestId: reqId,
@@ -168,69 +172,4 @@ export function formatReadableError(err: unknown): string {
     return err.message
   }
   return '请求执行异常，请稍后重试'
-}
-
-export function formatScore(val: number | null | undefined, digits = 4): string {
-  if (val === null || val === undefined || Number.isNaN(val)) return '—'
-  return Number(val).toFixed(digits)
-}
-
-export function formatPercent(val: number | null | undefined, digits = 1): string {
-  if (val === null || val === undefined || Number.isNaN(val)) return '—'
-  return `${(Number(val) * 100).toFixed(digits)}%`
-}
-
-export function formatSignedDelta(
-  val: number | null | undefined,
-  mode: 'score' | 'percent' | 'ms' = 'score',
-): string {
-  if (val === null || val === undefined || Number.isNaN(val)) return '—'
-  const num = Number(val)
-  const prefix = num > 0 ? '+' : ''
-  if (mode === 'percent') {
-    return `${prefix}${(num * 100).toFixed(2)}%`
-  }
-  if (mode === 'ms') {
-    return `${prefix}${Math.round(num)} ms`
-  }
-  return `${prefix}${num.toFixed(4)}`
-}
-
-export function isPlainJsonObject(val: unknown): val is Record<string, unknown> {
-  return typeof val === 'object' && val !== null && !Array.isArray(val)
-}
-
-export function validateOptionalJsonObject(
-  _rule: unknown,
-  value: string | null | undefined,
-  callback: (err?: Error) => void,
-): void {
-  const trimmed = (value ?? '').trim()
-  if (!trimmed) {
-    callback()
-    return
-  }
-  try {
-    const parsed: unknown = JSON.parse(trimmed)
-    if (!isPlainJsonObject(parsed)) {
-      callback(new Error('必须为合法的 JSON 对象（如 {"key": "value"}）'))
-      return
-    }
-    callback()
-  } catch {
-    callback(new Error('JSON 语法格式不合法，请检查括号与引号'))
-  }
-}
-
-export function validateRequiredJsonObject(
-  _rule: unknown,
-  value: string | null | undefined,
-  callback: (err?: Error) => void,
-): void {
-  const trimmed = (value ?? '').trim()
-  if (!trimmed) {
-    callback(new Error('请输入 JSON 对象配置'))
-    return
-  }
-  validateOptionalJsonObject(_rule, trimmed, callback)
 }
